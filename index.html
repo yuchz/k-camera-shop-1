@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Camera 老相機專賣</title>
+    <!-- Tailwind CSS (負責排版) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (負責圖示) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* 手機版模擬容器 */
+        body {
+            background-color: #f3f4f6; /* 淺灰背景 */
+            font-family: "微軟正黑體", sans-serif;
+        }
+        
+        .app-container {
+            max-width: 420px; /* 限制最大寬度像手機 */
+            margin: 0 auto;   /* 置中 */
+            background-color: white;
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            /* 注意：這裡把 padding-bottom 移除了，由各頁面自己控制 */
+        }
+
+        /* 隱藏滾動條但保持滾動功能 */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 頁面切換動畫 */
+        .page {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="app">
+        <!-- 內容會由 JavaScript 動態產生 -->
+    </div>
+
+    <script>
+        // --- 1. 資料與狀態設定 ---
+        
+        // 預設的假資料 (讓朋友打開時有東西看)
+        const defaultProducts = [
+            {
+                id: 1,
+                title: 'Canon AE-1 銀機身',
+                price: 5500,
+                seller: '王楷翔',
+                image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&q=80',
+                likes: 12,
+                desc: '經典底片相機，快門作動正常，測光準確。附 50mm f1.8 鏡頭。'
+            },
+            {
+                id: 2,
+                title: 'Nikon FM2 黑機',
+                price: 8800,
+                seller: '老攝郎',
+                image: 'https://images.unsplash.com/photo-1564463836146-4e30522c2941?w=800&q=80',
+                likes: 24,
+                desc: '一代銘機，全機械式快門，沒電也能拍！'
+            }
+        ];
+
+        // 嘗試從瀏覽器讀取資料，如果沒有就用預設值
+        let products = JSON.parse(localStorage.getItem('k_camera_products')) || defaultProducts;
+        let messages = JSON.parse(localStorage.getItem('k_camera_messages')) || [];
+        
+        // 修改這裡：預設頁面改成 'profile' (個人簡介頁)
+        let currentPage = 'profile'; // profile, home, upload, chat, detail
+        let currentProduct = null;
+
+        // --- 2. 頁面渲染功能 (Render) ---
+
+        const app = document.getElementById('app');
+
+        function render() {
+            app.innerHTML = ''; // 清空畫面
+
+            // 根據 currentPage 決定顯示哪個頁面
+            if (currentPage === 'profile') renderProfile();
+            else if (currentPage === 'home') renderHome();
+            else if (currentPage === 'upload') renderUpload();
+            else if (currentPage === 'chat') renderChat();
+            else if (currentPage === 'detail') renderDetail();
+
+            // 渲染底部導航列 (只有在 profile 和 detail 頁面時隱藏)
+            if (currentPage !== 'detail' && currentPage !== 'profile') {
+                renderNavbar();
+            }
+        }
+
+        // --- 新增：個人簡介頁面 (Render Profile) ---
+        function renderProfile() {
+            const container = document.createElement('div');
+            // 使用 Flexbox 和漸層背景，模擬之前的卡片風格
+            container.className = 'page min-h-screen flex items-center justify-center bg-gradient-to-br from-[#667eea] to-[#764ba2] p-6';
+            
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-8 w-full shadow-2xl text-center relative overflow-hidden">
+                    <!-- 裝飾用的頂部漸層 -->
+                    <div class="absolute top-0 left-0 right-0 h-24 bg-gradient-to-r from-blue-100 to-purple-100 opacity-60"></div>
+                    
+                    <div class="relative z-10 mt-4">
+                        <!-- 大頭貼 (含連結) -->
+                        <a href="https://www.instagram.com/ka_thung_photography?igsh=dmFycm1lOTBwbjRr" target="_blank" class="block w-32 h-32 mx-auto mb-4 rounded-full p-1 bg-white shadow-lg hover:scale-105 transition transform duration-300">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" class="w-full h-full rounded-full bg-gray-200 object-cover border border-gray-100">
+                        </a>
+                        
+                        <h1 class="text-2xl font-bold text-gray-800 mb-1">王楷翔</h1>
+                        <p class="text-sm text-gray-500 mb-6 font-medium">我喜歡拍照拍到肌腱炎</p>
+                        
+                        <p class="text-gray-600 mb-8 text-sm leading-relaxed">
+                            咕嚕咕嚕<br>
+                            
+                        </p>
+
+                        <div class="flex flex-col gap-3">
+                            <!-- 進入賣場按鈕 -->
+                            <button onclick="switchPage('home')" class="w-full bg-[#764ba2] text-white py-3 rounded-full font-bold shadow-md hover:bg-[#5d3b82] transition transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                                <i class="fas fa-store"></i> 進入我的賣場
+                            </button>
+                            
+                            <!-- IG 按鈕 -->
+                            <a href="https://www.instagram.com/ka_thung_photography?igsh=dmFycm1lOTBwbjRr" target="_blank" class="w-full border-2 border-[#764ba2] text-[#764ba2] py-3 rounded-full font-bold hover:bg-purple-50 transition flex items-center justify-center gap-2 text-decoration-none">
+                                <i class="fab fa-instagram"></i> 追蹤我的 IG
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            app.appendChild(container);
+        }
+
+        function renderNavbar() {
+            const nav = document.createElement('div');
+            nav.className = 'fixed bottom-0 left-0 right-0 max-w-[420px] mx-auto bg-white border-t border-gray-200 flex justify-around py-3 z-50';
+            nav.innerHTML = `
+                <button onclick="switchPage('home')" class="flex flex-col items-center gap-1 ${currentPage === 'home' ? 'text-orange-600' : 'text-gray-400'}">
+                    <i class="fas fa-home text-xl"></i>
+                    <span class="text-xs">逛逛</span>
+                </button>
+                <button onclick="switchPage('upload')" class="flex flex-col items-center gap-1 ${currentPage === 'upload' ? 'text-orange-600' : 'text-gray-400'}">
+                    <i class="fas fa-plus-circle text-xl"></i>
+                    <span class="text-xs">上架</span>
+                </button>
+                <button onclick="switchPage('chat')" class="flex flex-col items-center gap-1 ${currentPage === 'chat' ? 'text-orange-600' : 'text-gray-400'}">
+                    <i class="fas fa-comments text-xl"></i>
+                    <span class="text-xs">聊聊</span>
+                </button>
+            `;
+            app.appendChild(nav);
+        }
+
+        function renderHome() {
+            const container = document.createElement('div');
+            container.className = 'page pb-20'; // 確保底部有空間給導航列
+            
+            // 頂部 Banner
+            let html = `
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 text-white p-6 rounded-b-3xl shadow-lg mb-6 sticky top-0 z-10">
+                    <div class="flex items-center gap-3">
+                        <!-- 新增返回按鈕 -->
+                        <button onclick="switchPage('profile')" class="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/30 transition">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <h1 class="text-2xl font-bold flex items-center gap-2">
+                            <i class="fas fa-camera"></i> K-Camera
+                        </h1>
+                    </div>
+                    <p class="opacity-90 mt-2 text-sm pl-11">專賣老相機 / 底片機</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 px-4">
+            `;
+
+            // 商品列表
+            products.forEach(p => {
+                html += `
+                    <div onclick="showDetail(${p.id})" class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition cursor-pointer border border-gray-100">
+                        <div class="aspect-square bg-gray-200 relative">
+                            <img src="${p.image}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400?text=No+Image'">
+                            <div class="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                                <i class="fas fa-heart text-red-400"></i> ${p.likes}
+                            </div>
+                        </div>
+                        <div class="p-3">
+                            <h3 class="font-medium text-gray-800 truncate">${p.title}</h3>
+                            <div class="flex justify-between items-center mt-2">
+                                <span class="text-orange-600 font-bold">NT$ ${p.price}</span>
+                                <span class="text-xs text-gray-400">二手</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (products.length === 0) {
+                html += `<div class="col-span-2 text-center text-gray-400 mt-10">目前沒有商品</div>`;
+            }
+
+            html += `</div>`;
+            container.innerHTML = html;
+            app.appendChild(container);
+        }
+
+        function renderDetail() {
+            if (!currentProduct) return switchPage('home');
+            
+            const container = document.createElement('div');
+            container.className = 'page bg-white min-h-screen';
+            container.innerHTML = `
+                <div class="relative">
+                    <button onclick="switchPage('home')" class="absolute top-4 left-4 bg-white/80 w-10 h-10 rounded-full shadow-md z-10 flex items-center justify-center text-gray-700">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <img src="${currentProduct.image}" class="w-full h-96 object-cover bg-gray-100">
+                </div>
+                
+                <div class="p-6 -mt-6 bg-white rounded-t-3xl relative z-10">
+                    <div class="flex justify-between items-start mb-4">
+                        <h1 class="text-2xl font-bold text-gray-800">${currentProduct.title}</h1>
+                        <button onclick="toggleLike(${currentProduct.id})" class="flex flex-col items-center text-gray-500">
+                            <i class="fas fa-heart text-2xl ${currentProduct.liked ? 'text-red-500' : ''}"></i>
+                            <span class="text-xs">${currentProduct.likes}</span>
+                        </button>
+                    </div>
+
+                    <p class="text-3xl font-bold text-orange-600 mb-6">NT$ ${currentProduct.price}</p>
+                    
+                    <div class="flex items-center gap-3 mb-6 p-3 bg-gray-50 rounded-lg">
+                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-800">${currentProduct.seller}</p>
+                            <p class="text-xs text-gray-500">賣家</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-20">
+                        <h3 class="font-bold text-gray-800 mb-2">商品描述</h3>
+                        <p class="text-gray-600 leading-relaxed">${currentProduct.desc}</p>
+                    </div>
+                </div>
+
+                <div class="fixed bottom-0 left-0 right-0 max-w-[420px] mx-auto p-4 bg-white border-t border-gray-100 flex gap-3">
+                    <button onclick="startChat('${currentProduct.title}')" class="flex-1 bg-teal-600 text-white py-3 rounded-lg font-bold shadow-lg flex items-center justify-center gap-2">
+                        <i class="fas fa-comment-dots"></i> 私訊
+                    </button>
+                    <button onclick="alert('功能開發中！')" class="flex-1 bg-orange-600 text-white py-3 rounded-lg font-bold shadow-lg">
+                        直接購買
+                    </button>
+                </div>
+            `;
+            app.appendChild(container);
+        }
+
+        function renderUpload() {
+            const container = document.createElement('div');
+            container.className = 'page p-6 pb-24'; // 確保底部有空間
+            container.innerHTML = `
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2 text-gray-800">
+                    <i class="fas fa-plus-circle text-orange-500"></i> 上架新商品
+                </h2>
+                <form onsubmit="handleUpload(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">圖片網址</label>
+                        <input name="image" type="text" placeholder="貼上圖片連結..." required 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">標題</label>
+                        <input name="title" type="text" placeholder="例如：Canon 底片機" required 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">價格</label>
+                        <input name="price" type="number" placeholder="5000" required 
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                        <textarea name="desc" placeholder="商品狀況..." required 
+                            class="w-full p-3 border border-gray-300 rounded-lg h-32 outline-none resize-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-orange-600 text-white py-3 rounded-lg font-bold shadow-md hover:bg-orange-700">
+                        確認上架
+                    </button>
+                </form>
+            `;
+            app.appendChild(container);
+        }
+
+        function renderChat() {
+            const container = document.createElement('div');
+            container.className = 'page flex flex-col h-screen bg-gray-50';
+            
+            let msgHtml = '';
+            messages.forEach(msg => {
+                const isMe = msg.isMe;
+                msgHtml += `
+                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'} mb-4">
+                        <div class="max-w-[75%] px-4 py-2 rounded-2xl ${isMe ? 'bg-orange-500 text-white rounded-tr-none' : 'bg-white text-gray-800 shadow-sm rounded-tl-none'}">
+                            <p>${msg.text}</p>
+                            <span class="text-[10px] block mt-1 ${isMe ? 'text-orange-200' : 'text-gray-400'}">${msg.time}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(messages.length === 0) {
+                msgHtml = `<div class="text-center text-gray-400 mt-20">沒有訊息</div>`;
+            }
+
+            container.innerHTML = `
+                <div class="bg-white p-4 shadow-sm z-10 sticky top-0 text-center font-bold text-gray-800">
+                    訊息中心
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 pb-24" id="chat-box">
+                    ${msgHtml}
+                </div>
+                <form onsubmit="handleSendMsg(event)" class="fixed bottom-[60px] left-0 right-0 max-w-[420px] mx-auto p-3 bg-white border-t flex gap-2 z-50">
+                    <input name="msg" type="text" placeholder="輸入訊息..." autocomplete="off"
+                        class="flex-1 bg-gray-100 rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-orange-500">
+                    <button type="submit" class="bg-orange-500 text-white w-10 h-10 rounded-full flex items-center justify-center">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            `;
+            app.appendChild(container);
+            
+            // 捲動到底部
+            setTimeout(() => {
+                const box = document.getElementById('chat-box');
+                if(box) box.scrollTop = box.scrollHeight;
+            }, 100);
+        }
+
+        // --- 3. 邏輯控制 ---
+
+        function switchPage(page) {
+            currentPage = page;
+            render();
+            window.scrollTo(0,0);
+        }
+
+        function showDetail(id) {
+            currentProduct = products.find(p => p.id === id);
+            switchPage('detail');
+        }
+
+        function handleUpload(e) {
+            e.preventDefault();
+            const form = e.target;
+            const newProduct = {
+                id: Date.now(),
+                image: form.image.value,
+                title: form.title.value,
+                price: form.price.value,
+                seller: '王楷翔',
+                desc: form.desc.value,
+                likes: 0
+            };
+            
+            products.unshift(newProduct); // 加到最前面
+            saveData();
+            alert('上架成功！');
+            switchPage('home');
+        }
+
+        function toggleLike(id) {
+            const p = products.find(p => p.id === id);
+            if (p) {
+                if (p.liked) {
+                    p.likes--;
+                    p.liked = false;
+                } else {
+                    p.likes++;
+                    p.liked = true;
+                }
+                saveData();
+                render(); // 重新渲染更新數字
+            }
+        }
+
+        function startChat(productName) {
+            switchPage('chat');
+            // 模擬自動帶入訊息
+            setTimeout(() => {
+                handleSendMsg(null, `我想詢問關於「${productName}」...`);
+            }, 500);
+        }
+
+        function handleSendMsg(e, textOverride) {
+            if(e) e.preventDefault();
+            const text = textOverride || e?.target?.msg?.value;
+            if (!text) return;
+
+            // 加入我的訊息
+            messages.push({
+                text: text,
+                isMe: true,
+                time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            });
+            
+            saveData();
+            render();
+
+            // 模擬賣家回覆 (因為是單機版)
+            if (text.includes('詢問')) {
+                setTimeout(() => {
+                    messages.push({
+                        text: "您好！這台相機還在喔，請問想了解什麼細節？",
+                        isMe: false,
+                        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                    });
+                    saveData();
+                    render();
+                }, 1000);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('k_camera_products', JSON.stringify(products));
+            localStorage.setItem('k_camera_messages', JSON.stringify(messages));
+        }
+
+        // 啟動應用程式
+        render();
+
+    </script>
+</body>
+</html>
